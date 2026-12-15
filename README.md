@@ -1,6 +1,6 @@
 # RADIO ESCUCHA – una sola base de código para todas las plataformas
 
-Archivos: index.html (toda la app), manifest.json + sw.js + icon.svg (PWA), config.xml (Samsung Tizen).
+Archivos: index.html (toda la app), manifest.json + sw.js + icon-192.png / icon-512.png / favicon.png / logo.png / banner.png (PWA), config.xml (Samsung Tizen).
 Pestañas: Nacionales, Locales, AM, World, Podcasts y Favoritos.
 Emisoras: directorio Radio Browser (gratis, sin clave). Podcasts: iTunes Search + rss2json.
 
@@ -19,11 +19,11 @@ Usa el mismo proyecto Capacitor/Bubblewrap y en AndroidManifest.xml añade:
   <uses-feature android:name="android.software.leanback" android:required="false"/>
   <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
   y en la activity principal: <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
-Añade un banner 320x180 (android:banner). La app ya se maneja con el control remoto (flechas, OK, Atrás).
+Usa banner.png (320x180, ya incluido) como android:banner. La app ya se maneja con el control remoto (flechas, OK, Atrás).
 
 ## Samsung Tizen (Smart TV)
 1. Instala Tizen Studio + TV Extensions. 2. File > New > Tizen Project > Template > Web Application (TV).
-3. Copia aquí index.html, icon.svg (y un icon.png 117x117), config.xml. 4. Crea el certificado Samsung y ejecuta en el emulador o en tu TV (Modo desarrollador).
+3. Copia aquí index.html, icon-192.png / icon-512.png / favicon.png / logo.png / banner.png (icon.png 117x117 ya incluido), config.xml. 4. Crea el certificado Samsung y ejecuta en el emulador o en tu TV (Modo desarrollador).
 
 ## Notas
 - Ecualizador: usa Web Audio. Algunas emisoras no envían cabeceras CORS; en ese caso suenan igual, pero sin ecualizar (la app lo avisa).
