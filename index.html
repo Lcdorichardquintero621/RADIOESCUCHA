@@ -164,7 +164,7 @@ const hispFirst=l=>l.map((x,i)=>[x,i]).sort((a,b)=>grp(a[0])-grp(b[0])||(b[0].vo
 async function mundial(){const Z='&hidebroken=true&order=votes&reverse=true',r=await Promise.all([rb('/json/stations/search?language=spanish'+Z+'&limit=600').catch(()=>[]),rb('/json/stations/search?language=espa%C3%B1ol'+Z+'&limit=300').catch(()=>[]),rb('/json/stations/search?limit=300'+Z).catch(()=>[])]);if(!r.some(x=>x.length))throw 0;return r.flat()}
 async function cityQ(c,t){const Z='&hidebroken=true&order=votes&reverse=true&limit=300',e=encodeURIComponent(t);
  return(await Promise.all([`state=${e}`,`name=${e}`,`tag=${e}`].map(q=>rb(`/json/stations/search?countrycode=${c}&${q}${Z}`).catch(()=>[])))).flat()}
-const EX={VE:{Barinas:[['El Portal Del Amor Radio','elportaldelamor'],['Hit Music','hitmusic'],['La Radio Impresionante','impresionante'],['Radio Horizonte Criollo','horizontecriollo'],['104.5 FM La Romántica','masnetworkbarinas'],['Radio Barinas Streaming','barinas'],['Radio Plus 89.3 FM','radioplus893'],['Romanzas Vallenatas','romanzasvallenatas'],['Metropolitana','metropolitana'],['kYEROradio','kyero'],['Ondas Del Masparro 103.1 FM','ondasdelmasparro'],['Potencia','potencia'],['Oxígeno Network 105.1 FM','oxigeno1051'],['Radio Paraíso 102.9 FM','paraiso1029'],['Cantonera Stéreo 88.3 FM','renacer'],['Ritmo 107.5 FM','ritmo'],['Radio Furia 89.9 FM','furia'],['Ideal Estéreo 90.3 FM','idealestereo'],['Radio Activa 94.1 FM','activa941']]}};
+const EX={VE:{Barinas:[['Hit Music','hitmusic'],['La Radio Impresionante','impresionante'],['Radio Horizonte Criollo','horizontecriollo'],['104.5 FM La Romántica','masnetworkbarinas'],['Radio Barinas Streaming','barinas'],['Radio Plus 89.3 FM','radioplus893'],['Romanzas Vallenatas','romanzasvallenatas'],['Metropolitana','metropolitana'],['kYEROradio','kyero'],['Ondas Del Masparro 103.1 FM','ondasdelmasparro'],['Potencia','potencia'],['Oxígeno Network 105.1 FM','oxigeno1051'],['Radio Paraíso 102.9 FM','paraiso1029'],['Cantonera Stéreo 88.3 FM','renacer'],['Ritmo 107.5 FM','ritmo'],['Radio Furia 89.9 FM','furia'],['Ideal Estéreo 90.3 FM','idealestereo'],['Radio Activa 94.1 FM','activa941']]}};
 const nk=t=>norm(t).replace(/[^a-z0-9]/g,''),EXR={};
 const exFor=(c,t)=>Object.keys(EX[c]||{}).filter(n=>{const a=norm(n),b=norm(t);return b.length>2&&(b.includes(a)||a.includes(b))});
 async function exList(c,n){const key=c+n;if(EXR[key])return EXR[key];
@@ -194,14 +194,14 @@ async function show(){
    l.forEach(x=>{const n=(x.state||'').trim(),k=norm(n);if(!k)return;const o=M[k]||(M[k]={k,n:0,v:{}});o.n++;o.v[n]=(o.v[n]||0)+1});
    const O=Object.values(M).map(o=>({k:o.k,n:o.n,name:Object.entries(o.v).sort((a,b)=>b[1]-a[1])[0][0]})).sort((a,b)=>b.n-a.n);
    Object.keys(EX[c]||{}).forEach(n=>{const k=norm(n);if(!O.some(o=>o.k==k))O.push({k,n:EX[c][n].length,name:n})});
-   mine.filter(x=>x.cc==c&&x.city).forEach(x=>{const k=norm(x.city);if(!O.some(o=>o.k==k))O.push({k,n:1,name:x.city})});
+   allMine().filter(x=>x.cc==c&&x.city).forEach(x=>{const k=norm(x.city);if(!O.some(o=>o.k==k))O.push({k,n:1,name:x.city})});
    const al=CAP[c]||[],capO=O.find(o=>o.k.length>2&&al.some(a=>o.k.includes(a)||a.includes(o.k)))||O[0],want=norm(LS.get('city','')),ALL='*';
    const selK=want==ALL?ALL:(O.find(o=>o.k==want)||capO||{k:ALL}).k;
    const rest=O.filter(o=>o!==capO).sort((a,b)=>a.name.localeCompare(b.name,'es'));
    $('#lcity').innerHTML=(capO?[capO].concat(rest):rest).map(o=>`<option value="${esc(o.k)}">${esc(o.name)}</option>`).join('')+`<option value="${ALL}">Todo el país</option>`;
    $('#lcity').value=selK;$('#lcity').onchange=e=>{LS.set('city',e.target.value);LS.set('lq','');show()};
    const tq=LS.get('lq','');$('#lq').value=tq;$('#lq').onchange=e=>{LS.set('lq',e.target.value.trim());show()};
-   if(tq){$('#title').textContent=tq;const nt=norm(tq);let r=l.filter(x=>[x.state,x.name,x.tags,x.homepage].some(y=>norm(y).includes(nt)));try{r=r.concat(byBand(await cityQ(c,tq)))}catch(e){}for(const n of exFor(c,tq))r=byBand(await exList(c,n)).concat(r);r=byBand(mine.filter(x=>x.cc==c&&norm(x.name+' '+x.city).includes(norm(tq))).map(rawMine)).concat(r);grid(mk(r));return}
+   if(tq){$('#title').textContent=tq;const nt=norm(tq);let r=l.filter(x=>[x.state,x.name,x.tags,x.homepage].some(y=>norm(y).includes(nt)));try{r=r.concat(byBand(await cityQ(c,tq)))}catch(e){}for(const n of exFor(c,tq))r=byBand(await exList(c,n)).concat(r);r=byBand(allMine().filter(x=>x.cc==c&&norm(x.name+' '+x.city).includes(norm(tq))).map(rawMine)).concat(r);grid(mk(r));return}
    const so=O.find(o=>o.k==selK);$('#title').textContent=so?so.name:'Todo el país';
    let r=selK==ALL?l:l.filter(x=>norm(x.state).trim()==selK).concat(capO&&capO.k==selK?l.filter(x=>!(x.state||'').trim()):[]);const en=Object.keys(EX[c]||{}).find(n=>norm(n)==selK);if(en)r=byBand(await exList(c,en)).concat(r);r=mineFor(c,selK).concat(r);grid(mk(r))}catch(e){fail()}}
  if(tab=='world'){$('#title').textContent='Mundial';sub.innerHTML='<select id="wc"></select>';const c=LS.get('wc','');await countries($('#wc'),c,true);$('#wc').onchange=e=>{LS.set('wc',e.target.value);show()};loading();
@@ -336,8 +336,11 @@ function tick(){if(ringing||!alarm||!alarm.on)return;const n=new Date();
 setInterval(tick,1000);document.addEventListener('visibilitychange',()=>{tick();if(document.visibilityState=='visible')wlSync()});
 /* Agregar emisora propia */
 let mine=LS.get('mine',[]);
-const rawMine=x=>({stationuuid:x.id,name:x.name,url_resolved:x.url,url:x.url,favicon:'',state:x.city,countrycode:x.cc,country:'',tags:/\bam\b/i.test(x.freq||'')?'am':'',votes:99999,ftxt:x.freq||''});
-const mineFor=(c,k)=>byBand(mine.filter(x=>x.cc==c&&(k=='*'||norm(x.city)==k)).map(rawMine));
+/* Emisoras fijas (incluidas en la app) */
+const FIX=[{id:'fix-elportaldelamor',name:'El Portal Del Amor',cc:'VE',city:'Barinas',freq:'95.5 FM',url:'https://stream-282.surfernetwork.com/ufgm3qr2pa0uv',logo:'https://cdn.onlineradiobox.com/img/l/0/31190.v6.png'}];
+const allMine=()=>FIX.concat(mine);
+const rawMine=x=>({stationuuid:x.id,name:x.name,url_resolved:x.url,url:x.url,favicon:x.logo||'',state:x.city,countrycode:x.cc,country:'',tags:/\bam\b/i.test(x.freq||'')?'am':'',votes:99999,ftxt:x.freq||''});
+const mineFor=(c,k)=>byBand(allMine().filter(x=>x.cc==c&&(k=='*'||norm(x.city)==k)).map(rawMine));
 const stOf=x=>({id:x.id,name:x.name,urls:[x.url],logo:'',place:x.place,freq:x.freq||freq(x.name),type:'radio'});
 function drawMine(){const m=$('#amine');m.innerHTML=mine.length?mine.map((x,i)=>`<div class="row"><span>${esc(x.name)}${x.city?' · '+esc(x.city):''}</span><button class="ib" data-i="${i}" aria-label="Borrar">✕</button></div>`).join(''):'<div style="color:var(--mut);font-size:14px;padding:8px 0">Aún no agregaste ninguna.</div>';
  m.querySelectorAll('button').forEach(b=>b.onclick=()=>{const x=mine[b.dataset.i];mine.splice(b.dataset.i,1);favs=favs.filter(f=>f.id!=x.id);LS.set('mine',mine);LS.set('favs',favs);drawMine()})}
