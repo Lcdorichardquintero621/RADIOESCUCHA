@@ -66,6 +66,7 @@ nav button.on{color:var(--ac)}nav button.on i{background:var(--ac)}
 #toast{color:#fff}
 .box{max-height:92vh;overflow:auto}
 .row input,.row select{background:var(--ctl);color:var(--tx);border:1px solid var(--bd);border-radius:10px;height:40px;padding:0 10px;font-size:16px;max-width:58%}
+#ah,#amin,#ap{max-width:none;padding:0 6px}
 #ring .big{font-size:56px;font-weight:700;text-align:center;margin:6px 0}
 #eq,#cfg,#alm,#ring{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:9}
 #eq.open,#cfg.open,#alm.open,#ring.open{display:flex}
@@ -107,7 +108,7 @@ nav button.on{color:var(--ac)}nav button.on i{background:var(--ac)}
  <div id="instn" style="color:var(--mut);font-size:14px;margin-top:10px;min-height:20px"></div>
  <button class="ib" id="cfgc" style="width:100%;margin-top:10px">Cerrar</button></div></div>
 <div id="alm" class="modal"><div class="box"><h2 style="margin:0 0 8px">⏰ Alarma</h2>
- <label class="row"><span>Hora</span><input type="time" id="at" value="06:30"></label>
+ <div class="row"><span>Hora</span><span style="display:flex;gap:6px"><select id="ah" aria-label="Hora"></select><select id="amin" aria-label="Minutos"></select><select id="ap" aria-label="AM o PM"><option>AM</option><option>PM</option></select></span></div>
  <div style="margin-top:10px;color:var(--mut);font-size:14px">Días (si no eliges ninguno, suena una sola vez)</div>
  <div class="chips" id="ad" style="margin-top:6px"></div>
  <label class="row"><span>Emisora</span><select id="as"></select></label>
@@ -144,7 +145,7 @@ const TZ={Lima:'PE',Bogota:'CO',Mexico_City:'MX',Cancun:'MX',Monterrey:'MX',Meri
 function detectCC(){try{const z=Intl.DateTimeFormat().resolvedOptions().timeZone||'';if(/Argentina|Buenos_Aires/.test(z))return'AR';const k=z.split('/').pop();if(TZ[k])return TZ[k]}catch(e){}
  const m=(navigator.language||'').match(/-([A-Za-z]{2})$/);return m?m[1].toUpperCase():'PE'}
 const DEF=detectCC();
-const CAP={PE:'Lima',CO:'Bogotá',MX:'Ciudad de México',AR:'Buenos Aires',CL:'Santiago',VE:'Caracas',EC:'Quito',BO:'La Paz',PY:'Asunción',UY:'Montevideo',PA:'Panamá',CR:'San José',GT:'Guatemala',SV:'San Salvador',HN:'Tegucigalpa',NI:'Managua',CU:'La Habana',DO:'Santo Domingo',ES:'Madrid',PR:'San Juan'};
+const CAP={PE:['lima'],CO:['bogota'],MX:['ciudad de mexico','mexico city','cdmx','distrito federal'],AR:['buenos aires','caba','capital federal'],CL:['santiago'],VE:['caracas','distrito capital'],EC:['quito','pichincha'],BO:['la paz'],PY:['asuncion'],UY:['montevideo'],PA:['panama'],CR:['san jose'],GT:['guatemala'],SV:['san salvador'],HN:['tegucigalpa','francisco morazan'],NI:['managua'],CU:['la habana','havana'],DO:['santo domingo','distrito nacional'],ES:['madrid'],PR:['san juan'],GQ:['malabo'],US:['washington'],BR:['brasilia'],FR:['paris','ile-de-france'],DE:['berlin'],IT:['roma','rome','lazio'],GB:['london','england'],PT:['lisboa','lisbon'],CA:['ottawa','ontario'],JP:['tokyo'],CN:['beijing'],IN:['new delhi','delhi'],RU:['moscow','moskva'],AU:['canberra']};
 const HS=new Set(['AR','BO','CL','CO','CR','CU','DO','EC','SV','GQ','GT','HN','MX','NI','PA','PY','PE','PR','UY','VE','ES']);
 const cn=(c,f)=>{try{return new Intl.DisplayNames(['es'],{type:'region'}).of(c)||f}catch(e){return f}};
 const grp=x=>x.countrycode==DEF?-1:HS.has(x.countrycode)?0:/span|espa/i.test(x.language||'')?1:2;
@@ -167,8 +168,17 @@ async function show(){
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));
  const sub=$('#sub');sub.innerHTML='';episodes=null;$('#back').hidden=true;document.querySelector('header').classList.remove('ep');$('#bd').hidden=!['nac','loc','world'].includes(tab);
  if(tab=='nac'){$('#title').textContent='Nacionales';const c=LS.get('cc',DEF);sub.innerHTML='<select id="cc"></select>';await countries($('#cc'),c);$('#cc').onchange=e=>{LS.set('cc',e.target.value);show()};loading();try{grid(mk(await lst(c)))}catch(e){fail()}}
- if(tab=='loc'){const c=LS.get('lcc',DEF),city=LS.get('city',CAP[c]||'');$('#title').textContent=city||'Locales';sub.innerHTML=`<select id="lc"></select><input id="q" value="${esc(city)}" placeholder="Ciudad (ej. Lima, Cusco, Madrid)" enterkeyhint="search">`;await countries($('#lc'),c);$('#lc').onchange=e=>{LS.set('lcc',e.target.value);LS.set('city',CAP[e.target.value]||'');show()};$('#q').onchange=e=>{LS.set('city',e.target.value.trim());show()};loading();
-  try{const l=sel(await lst(c)),t=norm(city),m=t?l.filter(x=>[x.state,x.name,x.tags].some(y=>norm(y).includes(t))):l,r=t?m.concat(l.filter(x=>!x.state&&!m.includes(x))):l;grid(mk(r))}catch(e){fail()}}
+ if(tab=='loc'){const c=LS.get('lcc',DEF);$('#title').textContent='Locales';sub.innerHTML='<select id="lc"></select><select id="lcity"><option>Cargando…</option></select>';await countries($('#lc'),c);$('#lc').onchange=e=>{LS.set('lcc',e.target.value);LS.set('city','');show()};loading();
+  try{const l=sel(await lst(c)),M={};
+   l.forEach(x=>{const n=(x.state||'').trim(),k=norm(n);if(!k)return;const o=M[k]||(M[k]={k,n:0,v:{}});o.n++;o.v[n]=(o.v[n]||0)+1});
+   const O=Object.values(M).map(o=>({k:o.k,n:o.n,name:Object.entries(o.v).sort((a,b)=>b[1]-a[1])[0][0]})).sort((a,b)=>b.n-a.n);
+   const al=CAP[c]||[],capO=O.find(o=>o.k.length>2&&al.some(a=>o.k.includes(a)||a.includes(o.k)))||O[0],want=norm(LS.get('city','')),ALL='*';
+   const selK=want==ALL?ALL:(O.find(o=>o.k==want)||capO||{k:ALL}).k;
+   const rest=O.filter(o=>o!==capO).sort((a,b)=>a.name.localeCompare(b.name,'es'));
+   $('#lcity').innerHTML=(capO?[capO].concat(rest):rest).map(o=>`<option value="${esc(o.k)}">${esc(o.name)}</option>`).join('')+`<option value="${ALL}">Todo el país</option>`;
+   $('#lcity').value=selK;$('#lcity').onchange=e=>{LS.set('city',e.target.value);show()};
+   const so=O.find(o=>o.k==selK);$('#title').textContent=so?so.name:'Todo el país';
+   const r=selK==ALL?l:l.filter(x=>norm(x.state).trim()==selK).concat(capO&&capO.k==selK?l.filter(x=>!(x.state||'').trim()):[]);grid(mk(r))}catch(e){fail()}}
  if(tab=='world'){$('#title').textContent='Mundial';sub.innerHTML='<select id="wc"></select>';const c=LS.get('wc','');await countries($('#wc'),c,true);$('#wc').onchange=e=>{LS.set('wc',e.target.value);show()};loading();
   try{const l=c?await lst(c):hispFirst(band=='AM'?await rb(AMQ):byBand(await mundial()));grid(mk(l))}catch(e){fail()}}
  if(tab=='fav'){$('#title').textContent='Favoritos';if(!favs.length)$('#main').innerHTML='<div class="msg">Aún no tienes favoritos. Toca ☆ en el reproductor.</div>';else grid(favs)}
@@ -263,25 +273,30 @@ $('#eqb2').onclick=()=>{$('#cfg').classList.remove('open');$('#eqb').onclick()};
 let alarm=LS.get('alarm',null),ringing=false,rt=0,lastKey='',snooze=0,prevVol=1,wl=null,alDays=[],almSt=[];
 const DN=[['Lun',1],['Mar',2],['Mié',3],['Jue',4],['Vie',5],['Sáb',6],['Dom',0]];
 const hm=a=>a.time.split(':').map(Number);
+const to24=(h,m,p)=>String((+h%12)+(p=='PM'?12:0)).padStart(2,'0')+':'+String(m).padStart(2,'0');
+const fmt12=t=>{const[h,m]=t.split(':').map(Number);return(h%12||12)+':'+String(m).padStart(2,'0')+' '+(h<12?'AM':'PM')};
+$('#ah').innerHTML=Array.from({length:12},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');
+$('#amin').innerHTML=Array.from({length:60},(_,i)=>`<option value="${String(i).padStart(2,'0')}">${String(i).padStart(2,'0')}</option>`).join('');
+function setT(t){const[h,m]=t.split(':').map(Number);$('#ah').value=String(h%12||12);$('#amin').value=String(m).padStart(2,'0');$('#ap').value=h<12?'AM':'PM'}
 function nextAt(a){const[h,m]=hm(a),n=new Date();for(let d=0;d<8;d++){const t=new Date(n.getFullYear(),n.getMonth(),n.getDate()+d,h,m,0,0);if(t>n&&(!a.days.length||a.days.includes(t.getDay())))return t}return null}
 function nextTxt(){const t=alarm&&alarm.on?nextAt(alarm):null;if(!t)return'';const n=new Date(),d=Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);
- return'Sonará '+(d==0?'hoy':d==1?'mañana':t.toLocaleDateString('es',{weekday:'long'}))+' a las '+t.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}
+ return'Sonará '+(d==0?'hoy':d==1?'mañana':t.toLocaleDateString('es',{weekday:'long'}))+' a las '+fmt12(alarm.time)}
 function alHdr(){$('#ab').classList.toggle('armed',!!(alarm&&alarm.on));$('#ab').title=alarm&&alarm.on?nextTxt():'Alarma'}
 function alMod(){$('#aon').textContent=alarm&&alarm.on?'Desactivar alarma':'Activar alarma';$('#arr').hidden=$('#am').value!='ramp';$('#an').textContent=nextTxt()}
 function drawDays(){$('#ad').innerHTML=DN.map(([n,d])=>`<button class="chip${alDays.includes(d)?' on':''}" data-d="${d}">${n}</button>`).join('');$('#ad').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const d=+b.dataset.d;alDays=alDays.includes(d)?alDays.filter(x=>x!=d):alDays.concat(d);drawDays()})}
-function openAl(){const a=alarm||{time:'06:30',days:[],mode:'ramp',ramp:60};alDays=[...a.days];$('#at').value=a.time;$('#am').value=a.mode;$('#ar').value=String(a.ramp||60);
+function openAl(){const a=alarm||{time:'06:30',days:[],mode:'ramp',ramp:60};alDays=[...a.days];setT(a.time);$('#am').value=a.mode;$('#ar').value=String(a.ramp||60);
  const L=[];if(cur)L.push(cur);favs.forEach(f=>{if(!L.some(x=>x.id==f.id))L.push(f)});if(a.st&&!L.some(x=>x.id==a.st.id))L.push(a.st);almSt=L;
  $('#as').innerHTML='<option value="-1">Solo sonido de alarma</option>'+L.map((x,i)=>`<option value="${i}">${cur&&x.id==cur.id?'▶ ':'★ '}${esc(x.name)}</option>`).join('');
- const k=a.st?L.findIndex(x=>x.id==a.st.id):-1;$('#as').value=String(k>=0?k:(L.length?0:-1));drawDays();alMod();$('#alm').classList.add('open');$('#at').focus()}
+ const k=a.st?L.findIndex(x=>x.id==a.st.id):-1;$('#as').value=String(k>=0?k:(L.length?0:-1));drawDays();alMod();$('#alm').classList.add('open');$('#ah').focus()}
 $('#ab').onclick=openAl;$('#am').onchange=alMod;$('#alc').onclick=()=>{$('#alm').classList.remove('open');$('#ab').focus()};
 $('#aon').onclick=()=>{if(alarm&&alarm.on){alarm.on=false;LS.set('alarm',alarm);alHdr();alMod();wlSync();return}
- const i=+$('#as').value,time=$('#at').value;if(!time){toast('Elige una hora');return}
+ const i=+$('#as').value,time=to24($('#ah').value,$('#amin').value,$('#ap').value);
  alarm={on:true,time,days:[...alDays],st:i>=0?almSt[i]:null,mode:$('#am').value,ramp:+$('#ar').value};LS.set('alarm',alarm);
  const[h,m]=hm(alarm),n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate(),h,m);if(n>=t)lastKey=t.toDateString()+time;
  snooze=0;try{chain();ctx.resume()}catch(e){}alHdr();alMod();wlSync();toast('Alarma activada')};
 async function wlSync(){try{if(alarm&&alarm.on&&'wakeLock'in navigator){if(!wl||wl.released)wl=await navigator.wakeLock.request('screen')}else if(wl){await wl.release();wl=null}}catch(e){}}
 function beep(){try{chain();ctx.resume();const o=ctx.createOscillator(),g=ctx.createGain();o.type='square';o.frequency.value=880;g.gain.value=.25*vol;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.35)}catch(e){}}
-function ring(){ringing=true;prevVol=vol;$('#rn').textContent=alarm.st?alarm.st.name:'¡Despierta!';$('#rt').textContent=alarm.time;
+function ring(){ringing=true;prevVol=vol;$('#rn').textContent=alarm.st?alarm.st.name:'¡Despierta!';$('#rt').textContent=fmt12(alarm.time);
  document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open'));$('#ring').classList.add('open');$('#rstop').focus();
  const full=alarm.mode=='max',secs=+alarm.ramp||60,t0=Date.now();setVol(full?1:.05);
  if(alarm.st)play(alarm.st);else{stopA();st8='pause';ui()}
