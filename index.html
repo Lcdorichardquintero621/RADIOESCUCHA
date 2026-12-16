@@ -68,8 +68,8 @@ nav button.on{color:var(--ac)}nav button.on i{background:var(--ac)}
 .row input,.row select{background:var(--ctl);color:var(--tx);border:1px solid var(--bd);border-radius:10px;height:40px;padding:0 10px;font-size:16px;max-width:58%}
 #ah,#amin,#ap{max-width:none;padding:0 6px}
 #ring .big{font-size:56px;font-weight:700;text-align:center;margin:6px 0}
-#eq,#cfg,#alm,#ring{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:9}
-#eq.open,#cfg.open,#alm.open,#ring.open{display:flex}
+#eq,#cfg,#alm,#ring,#add{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:9}
+#eq.open,#cfg.open,#alm.open,#ring.open,#add.open{display:flex}
 .box{background:var(--hd);border-radius:18px;padding:20px;width:min(560px,94vw)}
 .bands{display:flex;justify-content:space-around;margin:14px 0}
 .bands label{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
@@ -103,6 +103,7 @@ nav button.on{color:var(--ac)}nav button.on i{background:var(--ac)}
  <div class="row"><span>RADIO ESCUCHA</span><b>V 1.2</b></div>
  <div style="margin-top:12px;color:var(--mut);font-size:14px">Tema</div>
  <div class="chips" id="th" style="margin-top:6px"><button class="chip" data-t="dark">Oscuro</button><button class="chip" data-t="light">Claro</button><button class="chip" data-t="ocean">Océano</button><button class="chip" data-t="forest">Bosque</button></div>
+ <button class="ib" id="addb" style="width:100%;margin-top:10px">➕ Agregar emisora</button>
  <button class="ib" id="eqb2" style="width:100%;margin-top:10px">🎚 Ecualizador</button>
  <button class="ib" id="inst" style="width:100%;margin-top:10px">Instalar app</button>
  <div id="instn" style="color:var(--mut);font-size:14px;margin-top:10px;min-height:20px"></div>
@@ -121,6 +122,16 @@ nav button.on{color:var(--ac)}nav button.on i{background:var(--ac)}
 <div id="ring" class="modal"><div class="box" style="text-align:center"><div style="font-size:18px;color:var(--mut)">⏰ Despertador</div><div class="big" id="rt">06:30</div><div id="rn" style="font-size:20px;margin-bottom:16px"></div>
  <button class="ib" id="rstop" style="width:100%;height:64px;font-size:20px;background:var(--ac);border-color:var(--ac);color:#fff">Detener</button>
  <button class="ib" id="rsnz" style="width:100%;margin-top:10px">Posponer 5 min</button></div></div>
+<div id="add" class="modal"><div class="box"><h2 style="margin:0 0 8px">➕ Agregar emisora</h2>
+ <label class="row"><span>Nombre</span><input id="an1" placeholder="Ej. Radio Plus 89.3 FM"></label>
+ <label class="row"><span>Enlace (URL)</span><input id="an2" type="url" placeholder="https://…"></label>
+ <label class="row"><span>País</span><select id="an3"></select></label>
+ <label class="row"><span>Ciudad</span><input id="an4" placeholder="Ej. Barinas"></label>
+ <label class="row"><span>Frecuencia</span><input id="an5" placeholder="Ej. 89.3 FM (opcional)"></label>
+ <div id="anote" style="color:var(--mut);font-size:14px;min-height:20px;margin-top:8px"></div>
+ <div style="display:flex;gap:8px;margin-top:10px"><button class="ib" id="atest" style="flex:1">▶ Probar</button><button class="ib" id="asave" style="flex:1;background:var(--bar);border-color:var(--bar);color:#fff">Guardar</button></div>
+ <div style="margin-top:14px;color:var(--mut);font-size:14px">Mis emisoras</div><div id="amine"></div>
+ <button class="ib" id="aclose" style="width:100%;margin-top:10px">Cerrar</button></div></div>
 <div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s),H=['https://de1.api.radio-browser.info','https://nl1.api.radio-browser.info','https://at1.api.radio-browser.info'];
@@ -133,7 +144,7 @@ const norm=s=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCas
 const canHLS=!!document.createElement('audio').canPlayType('application/vnd.apple.mpegurl');
 function toSt(s){const u=[],add=x=>{if(x&&!u.includes(x))u.push(x)};
  [s.url_resolved,s.url].forEach(x=>{if(!x)return;const h=/^http:/.test(x);if(h&&location.protocol!=='https:')add(x);add(h?x.replace(/^http:/,'https:'):x)});
- return{id:s.stationuuid,name:s.name.trim(),urls:u,logo:(s.favicon||'').replace(/^http:/,'https:'),place:[s.state,cn(s.countrycode,s.country)].filter(Boolean).join(', '),freq:freq(s.name),type:'radio',page:s.page||''}}
+ return{id:s.stationuuid,name:s.name.trim(),urls:u,logo:(s.favicon||'').replace(/^http:/,'https:'),place:[s.state,cn(s.countrycode,s.country)].filter(Boolean).join(', '),freq:s.ftxt||freq(s.name),type:'radio',page:s.page||''}}
 function sel(l){const seen={};return l.filter(s=>{if(!s.name||!(s.url_resolved||s.url||s.page))return false;if(s.hls==1&&!canHLS)return false;if(s.ssl_error==1&&/^https:/.test(s.url_resolved||''))return false;const k=norm(s.name).replace(/[^a-z0-9]/g,'')+norm(s.state);if(seen[k])return false;return seen[k]=1})}
 const isAM=x=>/(^|[^a-z])am([^a-z]|$)|\d\s*(khz\s*)?am\b/i.test(x.name||'')||/(^|,)\s*am\s*(,|$)/i.test(x.tags||'');
 let band=LS.get('band','FM');
@@ -183,15 +194,16 @@ async function show(){
    l.forEach(x=>{const n=(x.state||'').trim(),k=norm(n);if(!k)return;const o=M[k]||(M[k]={k,n:0,v:{}});o.n++;o.v[n]=(o.v[n]||0)+1});
    const O=Object.values(M).map(o=>({k:o.k,n:o.n,name:Object.entries(o.v).sort((a,b)=>b[1]-a[1])[0][0]})).sort((a,b)=>b.n-a.n);
    Object.keys(EX[c]||{}).forEach(n=>{const k=norm(n);if(!O.some(o=>o.k==k))O.push({k,n:EX[c][n].length,name:n})});
+   mine.filter(x=>x.cc==c&&x.city).forEach(x=>{const k=norm(x.city);if(!O.some(o=>o.k==k))O.push({k,n:1,name:x.city})});
    const al=CAP[c]||[],capO=O.find(o=>o.k.length>2&&al.some(a=>o.k.includes(a)||a.includes(o.k)))||O[0],want=norm(LS.get('city','')),ALL='*';
    const selK=want==ALL?ALL:(O.find(o=>o.k==want)||capO||{k:ALL}).k;
    const rest=O.filter(o=>o!==capO).sort((a,b)=>a.name.localeCompare(b.name,'es'));
    $('#lcity').innerHTML=(capO?[capO].concat(rest):rest).map(o=>`<option value="${esc(o.k)}">${esc(o.name)}</option>`).join('')+`<option value="${ALL}">Todo el país</option>`;
    $('#lcity').value=selK;$('#lcity').onchange=e=>{LS.set('city',e.target.value);LS.set('lq','');show()};
    const tq=LS.get('lq','');$('#lq').value=tq;$('#lq').onchange=e=>{LS.set('lq',e.target.value.trim());show()};
-   if(tq){$('#title').textContent=tq;const nt=norm(tq);let r=l.filter(x=>[x.state,x.name,x.tags,x.homepage].some(y=>norm(y).includes(nt)));try{r=r.concat(byBand(await cityQ(c,tq)))}catch(e){}for(const n of exFor(c,tq))r=byBand(await exList(c,n)).concat(r);grid(mk(r));return}
+   if(tq){$('#title').textContent=tq;const nt=norm(tq);let r=l.filter(x=>[x.state,x.name,x.tags,x.homepage].some(y=>norm(y).includes(nt)));try{r=r.concat(byBand(await cityQ(c,tq)))}catch(e){}for(const n of exFor(c,tq))r=byBand(await exList(c,n)).concat(r);r=byBand(mine.filter(x=>x.cc==c&&norm(x.name+' '+x.city).includes(norm(tq))).map(rawMine)).concat(r);grid(mk(r));return}
    const so=O.find(o=>o.k==selK);$('#title').textContent=so?so.name:'Todo el país';
-   let r=selK==ALL?l:l.filter(x=>norm(x.state).trim()==selK).concat(capO&&capO.k==selK?l.filter(x=>!(x.state||'').trim()):[]);const en=Object.keys(EX[c]||{}).find(n=>norm(n)==selK);if(en)r=byBand(await exList(c,en)).concat(r);grid(mk(r))}catch(e){fail()}}
+   let r=selK==ALL?l:l.filter(x=>norm(x.state).trim()==selK).concat(capO&&capO.k==selK?l.filter(x=>!(x.state||'').trim()):[]);const en=Object.keys(EX[c]||{}).find(n=>norm(n)==selK);if(en)r=byBand(await exList(c,en)).concat(r);r=mineFor(c,selK).concat(r);grid(mk(r))}catch(e){fail()}}
  if(tab=='world'){$('#title').textContent='Mundial';sub.innerHTML='<select id="wc"></select>';const c=LS.get('wc','');await countries($('#wc'),c,true);$('#wc').onchange=e=>{LS.set('wc',e.target.value);show()};loading();
   try{const l=c?await lst(c):hispFirst(band=='AM'?await rb(AMQ):byBand(await mundial()));grid(mk(l))}catch(e){fail()}}
  if(tab=='fav'){$('#title').textContent='Favoritos';if(!favs.length)$('#main').innerHTML='<div class="msg">Aún no tienes favoritos. Toca ☆ en el reproductor.</div>';else grid(favs)}
@@ -257,7 +269,7 @@ document.addEventListener('keydown',e=>{
  if(e.keyCode==10009||e.key=='GoBack'||e.key=='Escape'){const m=document.querySelector('.modal.open');if(m){if(m.id!='ring')m.classList.remove('open')}else if(episodes)show();return}
  if(e.keyCode==10252||e.key=='MediaPlayPause'){toggle();return}
  const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;
- const a=document.activeElement;if(a&&(a.tagName=='INPUT'&&/^(text|time)$/.test(a.type)||a.tagName=='SELECT'))return;
+ const a=document.activeElement;if(a&&(a.tagName=='INPUT'&&/^(text|time|url)$/.test(a.type)||a.tagName=='SELECT'))return;
  const root=document.querySelector('.modal.open')||document;const els=[...root.querySelectorAll('button:not([hidden]),input,select')].filter(x=>x.offsetParent);
  if(!a||!els.includes(a)){els[0]&&els[0].focus();e.preventDefault();return}
  if(a.type=='range'&&d[0])return;
@@ -322,6 +334,19 @@ function tick(){if(ringing||!alarm||!alarm.on)return;const n=new Date();
  const[h,m]=hm(alarm),t=new Date(n.getFullYear(),n.getMonth(),n.getDate(),h,m,0,0),key=t.toDateString()+alarm.time;
  if(n>=t&&n-t<120000&&(!alarm.days.length||alarm.days.includes(n.getDay()))&&lastKey!==key){lastKey=key;ring()}}
 setInterval(tick,1000);document.addEventListener('visibilitychange',()=>{tick();if(document.visibilityState=='visible')wlSync()});
+/* Agregar emisora propia */
+let mine=LS.get('mine',[]);
+const rawMine=x=>({stationuuid:x.id,name:x.name,url_resolved:x.url,url:x.url,favicon:'',state:x.city,countrycode:x.cc,country:'',tags:/\bam\b/i.test(x.freq||'')?'am':'',votes:99999,ftxt:x.freq||''});
+const mineFor=(c,k)=>byBand(mine.filter(x=>x.cc==c&&(k=='*'||norm(x.city)==k)).map(rawMine));
+const stOf=x=>({id:x.id,name:x.name,urls:[x.url],logo:'',place:x.place,freq:x.freq||freq(x.name),type:'radio'});
+function drawMine(){const m=$('#amine');m.innerHTML=mine.length?mine.map((x,i)=>`<div class="row"><span>${esc(x.name)}${x.city?' · '+esc(x.city):''}</span><button class="ib" data-i="${i}" aria-label="Borrar">✕</button></div>`).join(''):'<div style="color:var(--mut);font-size:14px;padding:8px 0">Aún no agregaste ninguna.</div>';
+ m.querySelectorAll('button').forEach(b=>b.onclick=()=>{const x=mine[b.dataset.i];mine.splice(b.dataset.i,1);favs=favs.filter(f=>f.id!=x.id);LS.set('mine',mine);LS.set('favs',favs);drawMine()})}
+function readAdd(){const name=$('#an1').value.trim(),url=$('#an2').value.trim();if(!name||!/^https?:\/\//i.test(url)){$('#anote').textContent='Escribe el nombre y un enlace que empiece con http:// o https://';return null}
+ const cc=$('#an3').value,city=$('#an4').value.trim();return{id:'mine-'+Date.now(),name,url,cc,city,freq:$('#an5').value.trim(),place:[city,cn(cc,'')].filter(Boolean).join(', ')}}
+$('#addb').onclick=async()=>{$('#cfg').classList.remove('open');await countries($('#an3'),LS.get('lcc',DEF));$('#anote').textContent='';drawMine();$('#add').classList.add('open');$('#an1').focus()};
+$('#aclose').onclick=()=>$('#add').classList.remove('open');
+$('#atest').onclick=()=>{const x=readAdd();if(!x)return;$('#anote').textContent='Probando… si suena, pulsa Guardar.';play(stOf(x))};
+$('#asave').onclick=()=>{const x=readAdd();if(!x)return;mine.push(x);favs.push(stOf(x));LS.set('mine',mine);LS.set('favs',favs);['#an1','#an2','#an4','#an5'].forEach(i=>$(i).value='');$('#anote').textContent='Guardada. La encuentras en Favoritos y en Locales.';drawMine();if(tab=='fav'||tab=='loc')show()};
 alHdr();wlSync();
 show();
 </script>
