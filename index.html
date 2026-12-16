@@ -151,6 +151,8 @@ const cn=(c,f)=>{try{return new Intl.DisplayNames(['es'],{type:'region'}).of(c)|
 const grp=x=>x.countrycode==DEF?-1:HS.has(x.countrycode)?0:/span|espa/i.test(x.language||'')?1:2;
 const hispFirst=l=>l.map((x,i)=>[x,i]).sort((a,b)=>grp(a[0])-grp(b[0])||(b[0].votes-a[0].votes)||a[1]-b[1]).map(x=>x[0]);
 async function mundial(){const Z='&hidebroken=true&order=votes&reverse=true',r=await Promise.all([rb('/json/stations/search?language=spanish'+Z+'&limit=600').catch(()=>[]),rb('/json/stations/search?language=espa%C3%B1ol'+Z+'&limit=300').catch(()=>[]),rb('/json/stations/search?limit=300'+Z).catch(()=>[])]);if(!r.some(x=>x.length))throw 0;return r.flat()}
+async function cityQ(c,t){const Z='&hidebroken=true&order=votes&reverse=true&limit=300',e=encodeURIComponent(t);
+ return(await Promise.all([`state=${e}`,`name=${e}`,`tag=${e}`].map(q=>rb(`/json/stations/search?countrycode=${c}&${q}${Z}`).catch(()=>[])))).flat()}
 const CC={};async function ctry(c){return CC[c]||(CC[c]=await rb(`/json/stations/search?countrycode=${c}&hidebroken=true&order=votes&reverse=true&limit=2000`))}
 const col=n=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%360;return `hsl(${h},55%,42%)`};
 const ini=n=>{const w=n.replace(/^radio\s+/i,'').trim().split(/\s+/).filter(Boolean);return(w.length>1?w[0][0]+w[1][0]:(w[0]||'R').slice(0,2)).toUpperCase()};
@@ -168,7 +170,7 @@ async function show(){
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));
  const sub=$('#sub');sub.innerHTML='';episodes=null;$('#back').hidden=true;document.querySelector('header').classList.remove('ep');$('#bd').hidden=!['nac','loc','world'].includes(tab);
  if(tab=='nac'){$('#title').textContent='Nacionales';const c=LS.get('cc',DEF);sub.innerHTML='<select id="cc"></select>';await countries($('#cc'),c);$('#cc').onchange=e=>{LS.set('cc',e.target.value);show()};loading();try{grid(mk(await lst(c)))}catch(e){fail()}}
- if(tab=='loc'){const c=LS.get('lcc',DEF);$('#title').textContent='Locales';sub.innerHTML='<select id="lc"></select><select id="lcity"><option>Cargando…</option></select>';await countries($('#lc'),c);$('#lc').onchange=e=>{LS.set('lcc',e.target.value);LS.set('city','');show()};loading();
+ if(tab=='loc'){const c=LS.get('lcc',DEF);$('#title').textContent='Locales';sub.innerHTML='<select id="lc"></select><select id="lcity"><option>Cargando…</option></select><input id="lq" style="flex:1 0 100%" placeholder="¿No sale tu ciudad? Escríbela aquí (ej. Barinas)" enterkeyhint="search">';await countries($('#lc'),c);$('#lc').onchange=e=>{LS.set('lcc',e.target.value);LS.set('city','');LS.set('lq','');show()};loading();
   try{const l=sel(await lst(c)),M={};
    l.forEach(x=>{const n=(x.state||'').trim(),k=norm(n);if(!k)return;const o=M[k]||(M[k]={k,n:0,v:{}});o.n++;o.v[n]=(o.v[n]||0)+1});
    const O=Object.values(M).map(o=>({k:o.k,n:o.n,name:Object.entries(o.v).sort((a,b)=>b[1]-a[1])[0][0]})).sort((a,b)=>b.n-a.n);
@@ -176,7 +178,9 @@ async function show(){
    const selK=want==ALL?ALL:(O.find(o=>o.k==want)||capO||{k:ALL}).k;
    const rest=O.filter(o=>o!==capO).sort((a,b)=>a.name.localeCompare(b.name,'es'));
    $('#lcity').innerHTML=(capO?[capO].concat(rest):rest).map(o=>`<option value="${esc(o.k)}">${esc(o.name)}</option>`).join('')+`<option value="${ALL}">Todo el país</option>`;
-   $('#lcity').value=selK;$('#lcity').onchange=e=>{LS.set('city',e.target.value);show()};
+   $('#lcity').value=selK;$('#lcity').onchange=e=>{LS.set('city',e.target.value);LS.set('lq','');show()};
+   const tq=LS.get('lq','');$('#lq').value=tq;$('#lq').onchange=e=>{LS.set('lq',e.target.value.trim());show()};
+   if(tq){$('#title').textContent=tq;const nt=norm(tq);let r=l.filter(x=>[x.state,x.name,x.tags,x.homepage].some(y=>norm(y).includes(nt)));try{r=r.concat(byBand(await cityQ(c,tq)))}catch(e){}grid(mk(r));return}
    const so=O.find(o=>o.k==selK);$('#title').textContent=so?so.name:'Todo el país';
    const r=selK==ALL?l:l.filter(x=>norm(x.state).trim()==selK).concat(capO&&capO.k==selK?l.filter(x=>!(x.state||'').trim()):[]);grid(mk(r))}catch(e){fail()}}
  if(tab=='world'){$('#title').textContent='Mundial';sub.innerHTML='<select id="wc"></select>';const c=LS.get('wc','');await countries($('#wc'),c,true);$('#wc').onchange=e=>{LS.set('wc',e.target.value);show()};loading();
