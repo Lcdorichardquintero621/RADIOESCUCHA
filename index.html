@@ -68,8 +68,8 @@ nav button.on{color:var(--ac)}nav button.on i{background:var(--ac)}
 .row input,.row select{background:var(--ctl);color:var(--tx);border:1px solid var(--bd);border-radius:10px;height:40px;padding:0 10px;font-size:16px;max-width:58%}
 #ah,#amin,#ap{max-width:none;padding:0 6px}
 #ring .big{font-size:56px;font-weight:700;text-align:center;margin:6px 0}
-#eq,#cfg,#alm,#ring,#add{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:9}
-#eq.open,#cfg.open,#alm.open,#ring.open,#add.open{display:flex}
+#eq,#cfg,#alm,#ring,#add,#exp{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:9}
+#eq.open,#cfg.open,#alm.open,#ring.open,#add.open,#exp.open{display:flex}
 .box{background:var(--hd);border-radius:18px;padding:20px;width:min(560px,94vw)}
 .bands{display:flex;justify-content:space-around;margin:14px 0}
 .bands label{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
@@ -104,6 +104,7 @@ nav button.on{color:var(--ac)}nav button.on i{background:var(--ac)}
  <div style="margin-top:12px;color:var(--mut);font-size:14px">Tema</div>
  <div class="chips" id="th" style="margin-top:6px"><button class="chip" data-t="dark">Oscuro</button><button class="chip" data-t="light">Claro</button><button class="chip" data-t="ocean">Océano</button><button class="chip" data-t="forest">Bosque</button></div>
  <button class="ib" id="addb" style="width:100%;margin-top:10px">➕ Agregar emisora</button>
+ <button class="ib" id="expb" style="width:100%;margin-top:10px">📥 Exportar emisoras a Excel</button>
  <button class="ib" id="eqb2" style="width:100%;margin-top:10px">🎚 Ecualizador</button>
  <button class="ib" id="inst" style="width:100%;margin-top:10px">Instalar app</button>
  <div id="instn" style="color:var(--mut);font-size:14px;margin-top:10px;min-height:20px"></div>
@@ -132,6 +133,13 @@ nav button.on{color:var(--ac)}nav button.on i{background:var(--ac)}
  <div style="display:flex;gap:8px;margin-top:10px"><button class="ib" id="atest" style="flex:1">▶ Probar</button><button class="ib" id="asave" style="flex:1;background:var(--bar);border-color:var(--bar);color:#fff">Guardar</button></div>
  <div style="margin-top:14px;color:var(--mut);font-size:14px">Mis emisoras</div><div id="amine"></div>
  <button class="ib" id="aclose" style="width:100%;margin-top:10px">Cerrar</button></div></div>
+<div id="exp" class="modal"><div class="box"><h2 style="margin:0 0 8px">📥 Exportar a Excel</h2>
+ <label class="row"><span>Países</span><select id="exc"></select></label>
+ <div style="color:var(--mut);font-size:14px;margin-top:10px">El Excel trae filtros en cada columna, el encabezado fijo y una columna con el sitio web de cada emisora para que busques su logo.</div>
+ <div id="exn" style="color:var(--mut);font-size:14px;margin-top:10px;min-height:20px"></div>
+ <button class="ib" id="exgo" style="width:100%;margin-top:10px;background:var(--bar);border-color:var(--bar);color:#fff">Descargar Excel</button>
+ <button class="ib" id="exview" style="width:100%;margin-top:10px">Solo la lista que estoy viendo</button>
+ <button class="ib" id="exclose" style="width:100%;margin-top:10px">Cerrar</button></div></div>
 <div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s),H=['https://de1.api.radio-browser.info','https://nl1.api.radio-browser.info','https://at1.api.radio-browser.info'];
@@ -144,7 +152,7 @@ const norm=s=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCas
 const canHLS=!!document.createElement('audio').canPlayType('application/vnd.apple.mpegurl');
 function toSt(s){const u=[],add=x=>{if(x&&!u.includes(x))u.push(x)};
  [s.url_resolved,s.url].forEach(x=>{if(!x)return;const h=/^http:/.test(x);if(h&&location.protocol!=='https:')add(x);add(h?x.replace(/^http:/,'https:'):x)});
- return{id:s.stationuuid,name:s.name.trim(),urls:u,logo:(s.favicon||'').replace(/^http:/,'https:'),place:[s.state,cn(s.countrycode,s.country)].filter(Boolean).join(', '),freq:s.ftxt||freq(s.name),type:'radio',page:s.page||''}}
+ return{id:s.stationuuid,name:s.name.trim(),urls:u,logo:(s.favicon||'').replace(/^http:/,'https:'),place:[s.state,cn(s.countrycode,s.country)].filter(Boolean).join(', '),freq:s.ftxt||freq(s.name),type:'radio',page:s.page||'',u0:s.url_resolved||s.url||'',city:(s.state||'').trim(),pais:cn(s.countrycode,s.country),home:s.homepage||''}}
 function sel(l){const seen={};return l.filter(s=>{if(!s.name||!(s.url_resolved||s.url||s.page))return false;if(s.hls==1&&!canHLS)return false;if(s.ssl_error==1&&/^https:/.test(s.url_resolved||''))return false;const k=norm(s.name).replace(/[^a-z0-9]/g,'')+norm(s.state);if(seen[k])return false;return seen[k]=1})}
 const isAM=x=>/(^|[^a-z])am([^a-z]|$)|\d\s*(khz\s*)?am\b/i.test(x.name||'')||/(^|,)\s*am\s*(,|$)/i.test(x.tags||'');
 let band=LS.get('band','FM');
@@ -179,7 +187,7 @@ const ph=n=>`<div class="ph" style="background:${col(n)};color:#fff">${esc(ini(n
 const logo=s=>s.logo?`<img src="${esc(s.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-n="${esc(s.name)}" onerror="lg(this)" onload="if(this.naturalWidth<24)lg(this)">`:ph(s.name);
 function lg(i){i.outerHTML=ph(i.dataset.n)}
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3000)}
-function grid(list){const m=$('#main');if(!list.length){m.innerHTML='<div class="msg">No se encontraron emisoras'+(band=='AM'&&['nac','loc','world'].includes(tab)?' AM aquí. Prueba otro país o cambia a FM.':'.')+'</div>';return}
+function grid(list){lastList=list;const m=$('#main');if(!list.length){m.innerHTML='<div class="msg">No se encontraron emisoras'+(band=='AM'&&['nac','loc','world'].includes(tab)?' AM aquí. Prueba otro país o cambia a FM.':'.')+'</div>';return}
  m.innerHTML='<div class="grid">'+list.map((s,i)=>`<button class="card${cur&&cur.id==s.id?' on':''}" data-i="${i}">${logo(s)}<span>${esc(s.name)}${s.page?' ↗':''}</span></button>`).join('')+'</div>';
  m.querySelectorAll('.card').forEach(b=>b.onclick=()=>go(list[b.dataset.i]));const f=m.querySelector('.card');if(f&&matchMedia('(pointer:none),(hover:none)').matches===false)f.focus({preventScroll:true})}
 const loading=()=>$('#main').innerHTML='<div class="msg">Cargando…</div>';
@@ -350,6 +358,28 @@ $('#addb').onclick=async()=>{$('#cfg').classList.remove('open');await countries(
 $('#aclose').onclick=()=>$('#add').classList.remove('open');
 $('#atest').onclick=()=>{const x=readAdd();if(!x)return;$('#anote').textContent='Probando… si suena, pulsa Guardar.';play(stOf(x))};
 $('#asave').onclick=()=>{const x=readAdd();if(!x)return;mine.push(x);favs.push(stOf(x));LS.set('mine',mine);LS.set('favs',favs);['#an1','#an2','#an4','#an5'].forEach(i=>$(i).value='');$('#anote').textContent='Guardada. La encuentras en Favoritos y en Locales.';drawMine();if(tab=='fav'||tab=='loc')show()};
+/* Exportar a Excel (con filtros) */
+let lastList=[];
+const toRow=x=>{const f=x.freq||'';return[x.name,x.pais||'',x.city||'',/AM/.test(f)?'AM':/FM/.test(f)?'FM':'Web',(f=='Online'||f=='AM')?'':f,x.u0||(x.urls||[])[0]||'',x.logo||'','',x.home||'']};
+const loadJS=src=>new Promise((ok,no)=>{if(window.ExcelJS)return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.head.appendChild(e)});
+async function xlsxSave(rows,name){await loadJS('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
+ const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Emisoras'),F={name:'Arial',size:10};
+ ws.columns=[['Nombre *',32],['País *',16],['Ciudad *',20],['Banda (FM/AM)',14],['Frecuencia',14],['Enlace directo (URL) *',55],['Logo (URL, opcional)',45],['Notas',24],['Sitio web',40]].map(([header,width])=>({header,width,style:{font:F}}));
+ rows.forEach(r=>ws.addRow(r));
+ const h=ws.getRow(1);h.height=30;h.eachCell(c=>{c.font={name:'Arial',bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1F4E79'}};c.alignment={vertical:'middle',horizontal:'center',wrapText:true}});
+ ws.views=[{state:'frozen',ySplit:1}];ws.autoFilter='A1:I'+(rows.length+1);
+ const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+const srt2=rows=>rows.sort((a,b)=>a[1].localeCompare(b[1],'es')||a[0].localeCompare(b[0],'es'));
+$('#expb').onclick=()=>{$('#cfg').classList.remove('open');const L=[...HS].sort((a,b)=>cn(a,a).localeCompare(cn(b,b),'es'));
+ $('#exc').innerHTML='<option value="">Todos los hispanohablantes (21 países)</option>'+L.map(c=>`<option value="${c}">${esc(cn(c,c))}</option>`).join('');$('#exn').textContent='';$('#exp').classList.add('open');$('#exgo').focus()};
+$('#exclose').onclick=()=>$('#exp').classList.remove('open');
+$('#exgo').onclick=async()=>{const v=$('#exc').value,L=v?[v]:[...HS],rows=[];
+ try{for(let i=0;i<L.length;i++){$('#exn').textContent=`Cargando ${cn(L[i],L[i])} (${i+1}/${L.length})…`;
+   sel(allMine().filter(x=>x.cc==L[i]).map(rawMine).concat(await ctry(L[i]))).map(toSt).forEach(x=>rows.push(toRow(x)))}
+  $('#exn').textContent='Creando el Excel…';await xlsxSave(srt2(rows),v?`Emisoras_${v}.xlsx`:'Emisoras_hispanohablantes.xlsx');$('#exn').textContent=`Listo: ${rows.length} emisoras descargadas.`}
+ catch(e){$('#exn').textContent='No se pudo crear el Excel. Revisa tu internet e inténtalo de nuevo.'}};
+$('#exview').onclick=async()=>{if(!lastList.length){$('#exn').textContent='No hay ninguna lista en pantalla.';return}
+ try{$('#exn').textContent='Creando el Excel…';await xlsxSave(srt2(lastList.map(toRow)),'Emisoras_lista_actual.xlsx');$('#exn').textContent=`Listo: ${lastList.length} emisoras descargadas.`}catch(e){$('#exn').textContent='No se pudo crear el Excel.'}};
 alHdr();wlSync();
 show();
 </script>
